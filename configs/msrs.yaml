@@ -1,0 +1,88 @@
+dataset:
+  train_vi: "/root/autodl-tmp/MSRS/train/vi"
+  train_ir: "/root/autodl-tmp/MSRS/train/ir"
+  train_lbl: "/root/autodl-tmp/MSRS/train/Segmentation_labels" 
+  val_vi: "/root/autodl-tmp/MSRS/val/vi"
+  val_ir: "/root/autodl-tmp/MSRS/val/ir"
+  val_lbl: "/root/autodl-tmp/MSRS/val/Segmentation_labels"
+  entropy_root: "/root/autodl-tmp/MSRS/entropy_maps_add"
+  uncertainty_train: "/root/autodl-tmp/MSRS/uncertainty_map/train"
+  crop_h: 480
+  crop_w: 640
+  mean: [0.485, 0.456, 0.406]
+  std: [0.229, 0.224, 0.225]
+ # 在原有的 dataset 层级下补充这三行
+  test_vi: "/root/autodl-tmp/MSRS/test/vi"
+  test_ir: "/root/autodl-tmp/MSRS/test/ir"
+  test_lbl: "/root/autodl-tmp/MSRS/test/Segmentation_labels"
+
+# 新增专属于测试阶段的配置块
+test:
+  ckpt_path: "/root/autodl-tmp/checkpoints/消融实验/Ablation_Pure_Baseline/checkpoints/best/best_model_ep_234_miou_0.6393.pth"
+  output_dir: "Ablation_Base"
+  use_tta: True
+  ignore_label: 255
+  classes: ['Background', 'Car', 'Person', 'Bike', 'Curve', 'Car Stop', 'Guardrail', 'Color Cone', 'Bump']
+sam:
+  cfg_path: "configs/sam2.1/sam2.1_hiera_l.yaml"
+  ckpt_path: "/root/Code/MultiModal_Project/checkpoints/sam2.1_hiera_large.pt"
+
+model:
+  num_classes: 9
+  moe:
+    num_experts: 8
+    active_experts: 3
+    dropout: 0.1
+  attention:
+    num_heads: 4
+    max_dist: 128
+    dropout: 0.1
+    lambda_init: 0.8
+  fusion:
+    entropy_tol: 1.2
+    freq_inject_ratio: 0.2
+    residual_base: 0.2
+    residual_dyn: 0.8
+    train_drop_ir_prob: 0   # 防错字段
+    train_drop_vis_prob: 0  # 防错字段
+  segformer:
+    embedding_dim: 256
+    dropout: 0.2
+
+loss:
+  main_seg: 1.0
+  aux_sam: 0.2  
+  fusion_total: 0.2
+  moe_aux: 0.02
+  fusion_aux: 0.2
+  distill_multiplier: 10.0
+  edge_loss_base: 0.15
+  edge_threshold: 0.1
+  binary_sum_theta: 0.5
+  focal_weight: 20.0
+  dice_weight: 1.0
+  focal_alpha: 0.25
+  focal_gamma: 2.0
+
+teacher:
+  exp_name: "Baseline_Standard_MoE"
+  exp_root: "/root/autodl-tmp/checkpoints/消融实验"
+  epochs: 250
+  batch_size: 8
+  accum_steps: 2
+  base_lr: 0.00005
+  warmup_iters: 1500
+  class_weights: [1.0, 1.0, 1.2, 1.5, 1.5, 3.0, 2.5, 2.5, 2.0]
+  train_entropy_drop_prob: 0.2
+
+student:
+  exp_name: "Baseline_Standard_MoE"
+  exp_root: "/root/autodl-tmp/checkpoints/消融实验"
+  resume_ckpt: "/root/autodl-tmp/checkpoints/消融实验/Baseline_Standard_MoE/checkpoints/best/best_model_ep_237_miou_0.6340.pth"
+  epochs: 50
+  batch_size: 8
+  accum_steps: 2
+  base_lr: 0.00001
+  warmup_iters: 500
+  class_weights: [1.0, 1.0, 1.2, 1.5, 1.2, 2.0, 4.0, 2.5, 2.0]
+ 

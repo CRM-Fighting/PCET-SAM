@@ -1,0 +1,76 @@
+dataset:
+  train_vi: "/root/autodl-tmp/Kust4K_Split/train/RGB"
+  train_ir: "/root/autodl-tmp/Kust4K_Split/train/TIR"
+  train_lbl: "/root/autodl-tmp/Kust4K_Split/train/Seg_annos"
+  val_vi: "/root/autodl-tmp/Kust4K_Split/val/RGB"
+  val_ir: "/root/autodl-tmp/Kust4K_Split/val/TIR"
+  val_lbl: "/root/autodl-tmp/Kust4K_Split/val/Seg_annos"
+  
+  # 统一的先验图路径
+  entropy_root: "/root/autodl-tmp/Kust4K_Split/entropy_maps_add"
+  uncertainty_root: "/root/autodl-tmp/Kust4K_Split/uncertainty_map"
+  
+  crop_h: 512
+  crop_w: 640
+  mean: [0.485, 0.456, 0.406]
+  std: [0.229, 0.224, 0.225]
+
+sam:
+  cfg_path: "configs/sam2.1/sam2.1_hiera_l.yaml"
+  ckpt_path: "/root/Code/MultiModal_Project/checkpoints/sam2.1_hiera_large.pt"
+
+model:
+  num_classes: 9
+  moe:
+    num_experts: 8
+    active_experts: 3
+    dropout: 0.1
+  attention:
+    num_heads: 4
+    max_dist: 128
+    dropout: 0.1
+    lambda_init: 0.8
+  fusion:
+    entropy_tol: 1.2
+    freq_inject_ratio: 0.2
+    residual_base: 0.2
+    residual_dyn: 0.8
+    train_drop_ir_prob: 0.05
+    train_drop_vis_prob: 0.05
+  segformer:
+    embedding_dim: 256
+    dropout: 0.2
+
+loss:
+  main_seg: 1.0
+  aux_sam: 0.2
+  fusion_total: 0.2
+  moe_aux: 0.02
+  fusion_aux: 0.2
+  # 加大蒸馏权重，让模型在训练时狠狠拟合 SAM2 的熵图
+  distill_multiplier: 15.0 
+  edge_loss_base: 0.15
+  edge_threshold: 0.1
+  binary_sum_theta: 0.6
+  focal_weight: 20.0
+  dice_weight: 1.0
+  focal_alpha: 0.25
+  focal_gamma: 2.0
+
+teacher:
+  exp_name: "Krust4K_Teacher_Phase"
+  exp_root: "/root/autodl-tmp/checkpoints/"
+  resume_ckpt: "" # 添加这一行
+  epochs: 150
+  batch_size: 4
+  base_lr: 0.0001
+  class_weights: [0.1, 1.0, 1.0, 3.0, 1.5, 2.0, 1.0, 4.0, 3.0]
+
+student:
+  exp_name: "Krust4K_Student_Phase"
+  exp_root: "/root/autodl-tmp/checkpoints/"
+  resume_ckpt: "" # 等老师跑完，把老师的 best weights 路径填在这里
+  epochs: 100
+  batch_size: 4
+  base_lr: 0.00002 # 学生微调学习率降低
+  class_weights: [0.1, 1.0, 1.0, 3.0, 1.5, 2.0, 1.0, 4.0, 3.0]
